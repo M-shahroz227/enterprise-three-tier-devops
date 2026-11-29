@@ -27,17 +27,11 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: maven compile
-        run: mvn clean compile
+      - name: Maven Verify and OWASP Dependency Check
+        run: ./mvnw clean verify
         working-directory: ./application/backend
-
-      - name: maven test
-        run: mvn test
-        working-directory: ./application/backend
-
-      - name: maven package
-        run: mvn package -DskipTests
-        working-directory: ./application/backend
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
 
       - name: SonarQube Cloud Analysis
         run: >
@@ -55,8 +49,17 @@ jobs:
           name: jacoco-coverage-report
           path: ./application/backend/target/site/jacoco/
 
+      - name: Upload Backend JAR Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: enterprise-backend-jar
+          path: ./application/backend/target/*.jar
+          if-no-files-found: error
+          retention-days: 7
+
   semgrep:
     name: semgrep SAST Security scan
+    needs: build
     runs-on: ubuntu-latest
 
     permissions:
